@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Dashboard — College Event Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand"><div class="dot"></div>College Event Hub</div>
+  <div class="nav-right">
+    <span class="nav-user">Logged in as <span>superadmin</span></span>
+    <button class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="dashboard">
+  <div class="page-header">
+    <h2>Admin Dashboard</h2>
+    <p>Manage registered colleges and monitor platform activity.</p>
+  </div>
+
+  <div class="stats-row mb-24">
+    <div class="stat-card"><div class="stat-num" id="totalColleges">—</div><div class="stat-label">Colleges Registered</div></div>
+    <div class="stat-card"><div class="stat-num" id="totalStudents">—</div><div class="stat-label">Students Registered</div></div>
+    <div class="stat-card"><div class="stat-num" id="totalEventsAdmin">—</div><div class="stat-label">Total Events</div></div>
+    <div class="stat-card"><div class="stat-num" id="totalFeedbacks">—</div><div class="stat-label">Feedbacks Received</div></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:22px;align-items:start;">
+    <div class="card">
+      <div class="card-title">Register New College</div>
+      <div id="formAlert" class="alert"></div>
+      <div class="form-group"><label>College Name</label><input type="text" id="collegeName" placeholder="e.g. ABC Institute of Technology" /></div>
+      <div class="form-group"><label>College Code</label><input type="text" id="collegeCode" placeholder="e.g. AIT001" style="text-transform:uppercase;" /></div>
+      <div class="form-group"><label>Login Username</label><input type="text" id="collegeUsername" placeholder="e.g. ait_admin" /></div>
+      <div class="form-group"><label>Password</label><input type="password" id="collegePassword" placeholder="Set a strong password" /></div>
+      <button class="btn btn-primary" id="registerBtn" onclick="registerCollege()">Register College</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Registered Colleges</div>
+      <div id="collegeList"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="superadmin-dashboard.js"></script>
+</body>
+</html>

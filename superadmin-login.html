@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Login — College Event Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .pwd-wrap { position: relative; }
+    .pwd-wrap input { padding-right: 42px; }
+    .pwd-eye {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; padding: 0;
+      color: var(--text-muted); font-size: 18px; line-height: 1;
+      display: flex; align-items: center; transition: color 0.15s;
+    }
+    .pwd-eye:hover { color: var(--accent); }
+    .forgot-link { font-size: 12px; color: var(--accent); cursor: pointer; text-decoration: underline; background: none; border: none; font-family: var(--font-sans); padding: 0; margin-top: 4px; display: inline-block; }
+    .forgot-link:hover { opacity: 0.8; }
+    #tab-forgot { display: none; }
+    .back-link { font-size: 12px; color: var(--text-secondary); cursor: pointer; background: none; border: none; font-family: var(--font-sans); padding: 0; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 4px; }
+    .back-link:hover { color: var(--accent); }
+    .info-box { background: var(--accent-light); border: 1px solid rgba(99,102,241,0.2); border-radius: var(--radius); padding: 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px; }
+    .info-box strong { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="logo-icon">🔐</div>
+      <div class="logo-text">College Event Hub<span>Super Admin Portal</span></div>
+    </div>
+
+    <div id="alertBox" class="alert alert-error"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="tab-login">
+      <h2 class="auth-title">Admin Sign In</h2>
+      <p class="auth-sub">Access restricted to system administrators only.</p>
+      <div class="form-group"><label>Username</label><input type="text" id="username" placeholder="superadmin" autocomplete="off" /></div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pwd-wrap">
+          <input type="password" id="password" placeholder="••••••••" />
+          <button type="button" class="pwd-eye" onclick="togglePwd('password', this)" title="Show/hide password">👁</button>
+        </div>
+        <button type="button" class="forgot-link" onclick="showForgot()">Forgot password?</button>
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">Sign In</button>
+      <p class="text-sm text-muted mt-12" style="text-align:center;">
+        <a href="index.html" style="color:var(--text-secondary);text-decoration:none;">← Back to Home</a>
+      </p>
+    </div>
+
+    <!-- FORGOT PASSWORD SECTION -->
+    <div id="tab-forgot">
+      <button type="button" class="back-link" onclick="showLogin()">← Back to Sign In</button>
+      <h2 class="auth-title">Forgot Password?</h2>
+      <div class="info-box">
+        ℹ️ Super admin credentials are managed directly in the application source code.<br/><br/>
+        To reset your password, please <strong>update the <code>ADMIN_PASS</code> constant</strong> in <code>superadmin-login.html</code> and redeploy the application.
+      </div>
+      <button class="btn btn-secondary" onclick="showLogin()">← Back to Sign In</button>
+    </div>
+  </div>
+</div>
+<script>
+  const ADMIN_USER = 'superadmin', ADMIN_PASS = 'admin@123';
+
+  function togglePwd(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const isText = input.type === 'text';
+    input.type = isText ? 'password' : 'text';
+    btn.textContent = isText ? '👁' : '🙈';
+  }
+
+  function showForgot() {
+    document.getElementById('tab-login').style.display  = 'none';
+    document.getElementById('tab-forgot').style.display = '';
+    document.getElementById('alertBox').classList.remove('show');
+  }
+
+  function showLogin() {
+    document.getElementById('tab-login').style.display  = '';
+    document.getElementById('tab-forgot').style.display = 'none';
+    document.getElementById('alertBox').classList.remove('show');
+  }
+
+  function adminLogin() {
+    const user = document.getElementById('username').value.trim();
+    const pass = document.getElementById('password').value;
+    const el   = document.getElementById('alertBox');
+    if (!user || !pass) { el.textContent = 'Please enter username and password.'; el.className = 'alert alert-error show'; return; }
+    if (user === ADMIN_USER && pass === ADMIN_PASS) {
+      sessionStorage.setItem('adminLoggedIn', 'true');
+      window.location.href = 'superadmin-dashboard.html';
+    } else {
+      el.textContent = 'Invalid credentials.'; el.className = 'alert alert-error show';
+    }
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') adminLogin(); });
+</script>
+</body>
+</html>

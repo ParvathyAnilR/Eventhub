@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Dashboard — College Event Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    #uploadArea {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-primary);
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+    #uploadArea:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    #imagePreviewWrap { display: none; position: relative; }
+    #imagePreview { width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); }
+    #imageFileName { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+    .remove-img-btn { position: absolute; top: 8px; right: 8px; background: rgba(220,38,38,0.9); color: #fff; border: none; border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+
+    /* Sentiment styles */
+    .sentiment-overview { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+    .sentiment-card { border-radius: var(--radius-lg); padding: 16px; text-align: center; }
+    .sentiment-card.pos { background: var(--accent-green-light); border: 1px solid rgba(5,150,105,0.2); }
+    .sentiment-card.neu { background: #fffbeb; border: 1px solid rgba(251,191,36,0.3); }
+    .sentiment-card.neg { background: var(--accent-red-light); border: 1px solid rgba(220,38,38,0.2); }
+    .sentiment-card .s-num { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+    .sentiment-card.pos .s-num { color: var(--accent-green); }
+    .sentiment-card.neu .s-num { color: #d97706; }
+    .sentiment-card.neg .s-num { color: var(--danger); }
+    .sentiment-card .s-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+    .overall-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 24px; font-weight: 700; font-size: 14px; margin: 10px 0; }
+    .overall-positive { background: var(--accent-green-light); color: var(--accent-green); border: 1px solid rgba(5,150,105,0.2); }
+    .overall-neutral  { background: #fffbeb; color: #d97706; border: 1px solid rgba(251,191,36,0.3); }
+    .overall-negative { background: var(--accent-red-light); color: var(--danger); border: 1px solid rgba(220,38,38,0.2); }
+    .feedback-row { border-bottom: 1px solid var(--border); padding: 14px 0; }
+    .feedback-row:last-child { border-bottom: none; }
+    .feedback-row .fb-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+    .feedback-row .fb-student { font-weight: 600; font-size: 13px; }
+    .feedback-row .fb-comment { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .badge-sentiment-pos { background: var(--accent-green-light); color: var(--accent-green); border: 1px solid rgba(5,150,105,0.2); font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .badge-sentiment-neu { background: #fffbeb; color: #d97706; border: 1px solid rgba(251,191,36,0.3); font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .badge-sentiment-neg { background: var(--accent-red-light); color: var(--danger); border: 1px solid rgba(220,38,38,0.2); font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="nav-brand"><div class="dot"></div>College Event Hub</div>
+  <div class="nav-right">
+    <span class="nav-user">🏫 <span id="navCollegeName"></span></span>
+    <button class="btn btn-sm btn-danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="dashboard">
+  <div class="page-header">
+    <h2 id="pageTitle">College Dashboard</h2>
+    <p>Manage your events, view registrations, and analyse feedback.</p>
+  </div>
+
+  <div class="stats-row mb-24">
+    <div class="stat-card"><div class="stat-num" id="totalEvents">—</div><div class="stat-label">Total Events</div></div>
+    <div class="stat-card"><div class="stat-num" id="activeEvents">—</div><div class="stat-label">Active</div></div>
+    <div class="stat-card"><div class="stat-num" id="closedEvents">—</div><div class="stat-label">Closed/Done</div></div>
+    <div class="stat-card"><div class="stat-num" id="totalRegs">—</div><div class="stat-label">Total Registrations</div></div>
+  </div>
+
+  <div class="tab-bar mb-24">
+    <button class="tab-btn active" onclick="switchTab('events',this)">My Events</button>
+    <button class="tab-btn" onclick="switchTab('add',this)">+ Add Event</button>
+    <button class="tab-btn" onclick="switchTab('feedback',this)">Feedback &amp; Sentiment</button>
+  </div>
+
+  <!-- Events Tab -->
+  <div id="tab-events">
+    <div id="eventsList"><div class="loading"><div class="spinner"></div> Loading events...</div></div>
+  </div>
+
+  <!-- Add Event Tab -->
+  <div id="tab-add" style="display:none;">
+    <div class="card" style="max-width:700px;">
+      <div class="card-title">Publish New Event</div>
+      <div id="addAlert" class="alert"></div>
+      <div class="grid-2">
+        <div class="form-group"><label>Event Name *</label><input type="text" id="evtName" placeholder="e.g. Hack the Future 2025" /></div>
+        <div class="form-group"><label>Branch / Department *</label><input type="text" id="evtBranch" placeholder="e.g. CSE, IT, All" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Event Date *</label><input type="date" id="evtDate" /></div>
+        <div class="form-group"><label>Registration Fee (₹)</label><input type="number" id="evtPrice" placeholder="0 for free" min="0" /></div>
+      </div>
+      <div class="form-group"><label>College</label><input type="text" id="evtCollege" readonly style="opacity:0.7;" /></div>
+      <div class="form-group"><label>Description</label><textarea id="evtDesc" rows="3" placeholder="Describe your event…"></textarea></div>
+      <div class="form-group"><label>Payment Link <span style="color:var(--text-muted);font-size:11px;">(if paid)</span></label><input type="url" id="evtPayLink" placeholder="https://..." /></div>
+      <div class="form-group">
+        <label>Categories * <span style="color:var(--text-muted);font-size:11px;">(select at least one)</span></label>
+        <div class="checkbox-grid" id="categoryGrid"></div>
+      </div>
+      <div class="form-group">
+        <label>Event Banner Image <span style="color:var(--text-muted);font-size:11px;">(JPG/PNG/WEBP, max 5MB)</span></label>
+        <div id="uploadArea" onclick="document.getElementById('evtImageFile').click()">
+          <div style="font-size:28px;margin-bottom:8px;">📸</div>
+          <div style="font-weight:600;">Click to upload image</div>
+          <div style="font-size:12px;margin-top:4px;">JPG, PNG, WEBP or GIF</div>
+        </div>
+        <input type="file" id="evtImageFile" accept="image/*" style="display:none;" onchange="handleImageSelect(this)" />
+        <div id="imagePreviewWrap">
+          <img id="imagePreview" src="" alt="Preview" />
+          <button class="remove-img-btn" onclick="removeImage()">✕ Remove</button>
+          <div id="imageFileName"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addEvent()">Publish Event</button>
+    </div>
+  </div>
+
+  <!-- Feedback & Sentiment Tab -->
+  <div id="tab-feedback" style="display:none;">
+    <div id="feedbackContainer"><div class="loading"><div class="spinner"></div> Loading feedback data...</div></div>
+  </div>
+</div>
+
+<!-- Registrations Modal -->
+<div class="modal-overlay" id="regsModal" onclick="closeRegsModal(event)">
+  <div class="modal" style="max-width:800px;">
+    <div class="modal-header">
+      <h3 id="regsModalTitle">Registrations</h3>
+      <button class="modal-close" onclick="closeRegsModal()">✕</button>
+    </div>
+    <div id="regsModalBody"></div>
+  </div>
+</div>
+<!-- Certificate Upload Modal -->
+<div class="modal-overlay" id="certModal" onclick="closeCertModal(event)">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <h3 id="certModalTitle">Send Certificate</h3>
+      <button class="modal-close" onclick="closeCertModal()">✕</button>
+    </div>
+    <div id="certModalBody">
+      <input type="hidden" id="certEventId" />
+      <input type="hidden" id="certEventName" />
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        Upload a certificate image. It will be saved to <strong>every student</strong> registered for this event and visible in their dashboard.
+      </p>
+      <div id="certAlert" class="alert"></div>
+
+      <!-- Student Selection -->
+      <div id="certStudentSelection" style="margin-bottom:16px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:8px;cursor:pointer;">
+          <input type="checkbox" id="certSelectAll" checked onclick="toggleSelectAllCertStudents(this.checked)" />
+          Select All Students
+        </label>
+        <div id="certStudentList" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:8px;background:var(--bg-muted);">
+          <div style="text-align:center;padding:12px;color:var(--text-muted);font-size:12px;">Loading students...</div>
+        </div>
+      </div>
+
+      <!-- Upload area -->
+      <div id="certUploadArea"
+        style="border:2px dashed var(--border);border-radius:var(--radius-lg);padding:28px;text-align:center;cursor:pointer;background:var(--bg-primary);color:var(--text-secondary);font-size:13px;transition:all 0.2s;"
+        onclick="document.getElementById('certImageFile').click()"
+        onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
+        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-secondary)'">
+        <div style="font-size:32px;margin-bottom:8px;">🏅</div>
+        <div style="font-weight:600;">Click to upload certificate image</div>
+        <div style="font-size:12px;margin-top:4px;">JPG, PNG or WEBP · max 5 MB</div>
+      </div>
+      <input type="file" id="certImageFile" accept="image/*" style="display:none;" onchange="handleCertImageSelect(this)" />
+      <!-- Preview -->
+      <div id="certPreviewWrap" style="display:none;position:relative;margin-top:8px;">
+        <img id="certPreviewImg" src="" alt="Certificate Preview"
+          style="width:100%;max-height:220px;object-fit:contain;border-radius:var(--radius);border:1px solid var(--border);" />
+        <button onclick="removeCertImage()"
+          style="position:absolute;top:8px;right:8px;background:rgba(220,38,38,0.9);color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;">
+          ✕ Remove
+        </button>
+      </div>
+      <button class="btn btn-primary" style="margin-top:16px;" onclick="uploadCertificate()">Upload &amp; Send to All Students</button>
+    </div>
+  </div>
+</div>
+
+<!-- Email Notification Status Toast -->
+<div id="emailToast" style="display:none;position:fixed;bottom:24px;right:24px;z-index:500;background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 20px;box-shadow:var(--shadow-lg);font-size:13px;max-width:320px;">
+  <div id="emailToastMsg"></div>
+</div>
+
+<!-- EmailJS SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="college-dashboard.js"></script>
+</body>
+</html>

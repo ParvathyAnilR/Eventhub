@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Login — College Event Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .auth-tabs { display: flex; gap: 4px; background: var(--bg-muted); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; border: 1px solid var(--border); }
+    .auth-tab  { flex: 1; padding: 8px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: none; color: var(--text-secondary); transition: all 0.15s; font-family: var(--font-sans); text-align: center; }
+    .auth-tab.active { background: #fff; color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .interests-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 8px; }
+    .interest-item { display: flex; align-items: center; gap: 8px; background: var(--bg-primary); border: 1.5px solid var(--border); border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; transition: all 0.15s; font-weight: 500; font-family: var(--font-sans); }
+    .interest-item:hover { border-color: var(--accent); color: var(--accent); }
+    .interest-item input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+    .interest-item.checked { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    /* Password field with eye toggle */
+    .pwd-wrap { position: relative; }
+    .pwd-wrap input { padding-right: 42px; }
+    .pwd-eye {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; padding: 0;
+      color: var(--text-muted); font-size: 18px; line-height: 1;
+      display: flex; align-items: center;
+      transition: color 0.15s;
+    }
+    .pwd-eye:hover { color: var(--accent); }
+    /* Forgot password link */
+    .forgot-link { font-size: 12px; color: var(--accent); cursor: pointer; text-decoration: underline; background: none; border: none; font-family: var(--font-sans); padding: 0; margin-top: 4px; display: inline-block; }
+    .forgot-link:hover { opacity: 0.8; }
+    /* Forgot section */
+    #tab-forgot { display: none; }
+    .back-link { font-size: 12px; color: var(--text-secondary); cursor: pointer; background: none; border: none; font-family: var(--font-sans); padding: 0; margin-bottom: 16px; display: inline-flex; align-items: center; gap: 4px; }
+    .back-link:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-box" style="max-width:480px;">
+    <div class="auth-logo">
+      <div class="logo-icon">🎓</div>
+      <div class="logo-text">College Event Hub<span>Student Portal</span></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs" id="mainTabs">
+      <button class="auth-tab active" onclick="showTab('login', this)">Sign In</button>
+      <button class="auth-tab" onclick="showTab('register', this)">Register</button>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="tab-login">
+      <h2 class="auth-title">Welcome back</h2>
+      <p class="auth-sub">Sign in with your registered email address.</p>
+      <div class="form-group"><label>Email Address</label><input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email" /></div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="pwd-wrap">
+          <input type="password" id="loginPassword" placeholder="••••••••" />
+          <button type="button" class="pwd-eye" onclick="togglePwd('loginPassword', this)" title="Show/hide password">👁</button>
+        </div>
+        <a href="student-forgot-password.html" class="forgot-link">Forgot password?</a>
+      </div>
+      <button class="btn btn-primary" onclick="studentLogin()">Sign In</button>
+      <p class="text-sm text-muted mt-12" style="text-align:center;">
+        <a href="index.html" style="color:var(--text-secondary);text-decoration:none;">← Back to Home</a>
+      </p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="tab-register" style="display:none;">
+      <h2 class="auth-title">Create account</h2>
+      <p class="auth-sub">Join to discover and register for events.</p>
+      <div class="grid-2">
+        <div class="form-group"><label>Full Name * <span style="font-size:11px;color:var(--text-muted);">(min 3 chars)</span></label><input type="text" id="regName" placeholder="Your full name" minlength="3" /></div>
+        <div class="form-group"><label>Roll Number * <span style="font-size:11px;color:var(--text-muted);">(min 3 chars)</span></label><input type="text" id="regRoll" placeholder="e.g. 21CS001" minlength="3" /></div>
+      </div>
+      <div class="form-group"><label>Email Address *</label><input type="email" id="regEmail" placeholder="your@email.com" /></div>
+      <div class="form-group">
+        <label>Password * <span style="font-size:11px;color:var(--text-muted);">(min 6 chars)</span></label>
+        <div class="pwd-wrap">
+          <input type="password" id="regPassword" placeholder="Create a password" />
+          <button type="button" class="pwd-eye" onclick="togglePwd('regPassword', this)" title="Show/hide password">👁</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Phone Number <span style="font-size:11px;color:var(--text-muted);">(min 10 chars)</span></label><input type="tel" id="regPhone" placeholder="e.g. 9876543210" minlength="10" maxlength="10" /></div>
+        <div class="form-group"><label>College Name</label><input type="text" id="regCollege" placeholder="Your college" /></div>
+      </div>
+      <div class="form-group">
+        <label>Interests <span style="font-size:11px;color:var(--text-muted);">(select to get recommendations)</span></label>
+        <div class="interests-grid" id="interestsGrid"></div>
+      </div>
+      <button class="btn btn-primary" onclick="studentRegister()">Create Account</button>
+      <p class="text-sm text-muted mt-12" style="text-align:center;">
+        <a href="index.html" style="color:var(--text-secondary);text-decoration:none;">← Back to Home</a>
+      </p>
+    </div>
+
+    <!-- FORGOT PASSWORD SECTION -->
+    <div id="tab-forgot">
+      <button type="button" class="back-link" onclick="showTab('login', null)">← Back to Sign In</button>
+      <h2 class="auth-title">Reset Password</h2>
+      <p class="auth-sub">Enter your registered email and choose a new password.</p>
+      <div class="form-group"><label>Email Address</label><input type="email" id="forgotEmail" placeholder="your@email.com" /></div>
+      <div class="form-group">
+        <label>New Password <span style="font-size:11px;color:var(--text-muted);">(min 6 chars)</span></label>
+        <div class="pwd-wrap">
+          <input type="password" id="forgotNewPassword" placeholder="Enter new password" />
+          <button type="button" class="pwd-eye" onclick="togglePwd('forgotNewPassword', this)" title="Show/hide password">👁</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="forgotPassword()">Update Password</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+  const CATEGORIES = [
+    'Hackathon','Workshop','Seminar','Tech Talk','Coding Contest',
+    'AI/ML','Cybersecurity','Web Dev','Robotics','Design',
+    'Business','Cultural','Sports','Networking','Fest','Other'
+  ];
+
+  // Render interests checkboxes
+  document.getElementById('interestsGrid').innerHTML = CATEGORIES.map(cat => `
+    <label class="interest-item">
+      <input type="checkbox" value="${cat}" onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+      ${cat}
+    </label>`).join('');
+
+  function showTab(tab, btn) {
+    // Reset tab button styles only for the login/register tabs
+    if (btn) {
+      document.querySelectorAll('.auth-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    document.getElementById('tab-login').style.display    = tab === 'login'    ? '' : 'none';
+    document.getElementById('tab-register').style.display = tab === 'register' ? '' : 'none';
+    document.getElementById('tab-forgot').style.display   = tab === 'forgot'   ? '' : 'none';
+    document.getElementById('mainTabs').style.display     = tab === 'forgot'   ? 'none' : '';
+    document.getElementById('alertBox').classList.remove('show');
+  }
+
+  function showAlert(type, msg) {
+    const el = document.getElementById('alertBox');
+    el.textContent = msg;
+    el.className = `alert alert-${type} show`;
+  }
+
+  // ── Password Eye Toggle ──────────────────────────────────────────────────────
+  function togglePwd(inputId, btn) {
+    const input = document.getElementById(inputId);
+    const isText = input.type === 'text';
+    input.type = isText ? 'password' : 'text';
+    btn.textContent = isText ? '👁' : '🙈';
+  }
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+  function studentLogin() {
+    const email    = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const password = document.getElementById('loginPassword').value;
+
+    if (!email || !password) { showAlert('error', 'Please enter your email and password.'); return; }
+
+    const btn = document.querySelector('#tab-login .btn-primary');
+    btn.disabled = true; btn.textContent = 'Signing in…';
+
+    db.ref('students').orderByChild('email').equalTo(email).once('value', snap => {
+      if (!snap.exists()) {
+        showAlert('error', 'No account found with this email. Please register first.');
+        btn.disabled = false; btn.textContent = 'Sign In';
+        return;
+      }
+      let matched = null;
+      snap.forEach(child => {
+        if (child.val().password === password) matched = { id: child.key, ...child.val() };
+      });
+      if (!matched) {
+        showAlert('error', 'Incorrect password. Please try again.');
+        btn.disabled = false; btn.textContent = 'Sign In';
+        return;
+      }
+
+      // Save session
+      sessionStorage.setItem('studentLoggedIn', 'true');
+      sessionStorage.setItem('studentId',        matched.id);
+      sessionStorage.setItem('studentName',       matched.name);
+      sessionStorage.setItem('studentEmail',      matched.email);
+      sessionStorage.setItem('studentPhone',      matched.phone     || '');
+      sessionStorage.setItem('studentRoll',       matched.rollNumber || '');
+      sessionStorage.setItem('studentCollege',    matched.college   || '');
+      sessionStorage.setItem('studentInterests',  JSON.stringify(matched.interests || []));
+
+      window.location.href = 'student-dashboard.html';
+    }, err => {
+      showAlert('error', 'Error: ' + err.message);
+      btn.disabled = false; btn.textContent = 'Sign In';
+    });
+  }
+
+  // ── Register ───────────────────────────────────────────────────────────────
+  function studentRegister() {
+    const name     = document.getElementById('regName').value.trim();
+    const roll     = document.getElementById('regRoll').value.trim();
+    const email    = document.getElementById('regEmail').value.trim().toLowerCase();
+    const password = document.getElementById('regPassword').value;
+    const phone    = document.getElementById('regPhone').value.trim();
+    const college  = document.getElementById('regCollege').value.trim();
+    const interests = Array.from(document.querySelectorAll('#interestsGrid input:checked')).map(cb => cb.value);
+
+    if (!name || !roll || !email || !password) { showAlert('error', 'Name, Roll Number, Email and Password are required.'); return; }
+    if (name.length < 3) { showAlert('error', 'Full Name must be at least 3 characters.'); return; }
+    if (roll.length < 3) { showAlert('error', 'Roll Number must be at least 3 characters.'); return; }
+    if (password.length < 6) { showAlert('error', 'Password must be at least 6 characters.'); return; }
+    if (phone && phone.length < 10) { showAlert('error', 'Phone Number must be at least 10 characters.'); return; }
+
+    const btn = document.querySelector('#tab-register .btn-primary');
+    btn.disabled = true; btn.textContent = 'Creating account…';
+
+    // Check if email already exists
+    db.ref('students').orderByChild('email').equalTo(email).once('value', snap => {
+      if (snap.exists()) {
+        showAlert('error', 'An account with this email already exists. Please sign in.');
+        btn.disabled = false; btn.textContent = 'Create Account';
+        return;
+      }
+
+      db.ref('students').push({
+        name, rollNumber: roll, email, password,
+        phone, college, interests,
+        createdAt: Date.now()
+      })
+      .then(ref => {
+        // Auto-login after registration
+        sessionStorage.setItem('studentLoggedIn', 'true');
+        sessionStorage.setItem('studentId',        ref.key);
+        sessionStorage.setItem('studentName',       name);
+        sessionStorage.setItem('studentEmail',      email);
+        sessionStorage.setItem('studentPhone',      phone);
+        sessionStorage.setItem('studentRoll',       roll);
+        sessionStorage.setItem('studentCollege',    college);
+        sessionStorage.setItem('studentInterests',  JSON.stringify(interests));
+        window.location.href = 'student-dashboard.html';
+      })
+      .catch(err => {
+        showAlert('error', 'Error creating account: ' + err.message);
+        btn.disabled = false; btn.textContent = 'Create Account';
+      });
+    });
+  }
+
+  // ── Forgot Password ────────────────────────────────────────────────────────
+  function forgotPassword() {
+    const email    = document.getElementById('forgotEmail').value.trim().toLowerCase();
+    const newPass  = document.getElementById('forgotNewPassword').value;
+
+    if (!email)           { showAlert('error', 'Please enter your email address.'); return; }
+    if (!newPass)         { showAlert('error', 'Please enter a new password.'); return; }
+    if (newPass.length < 6) { showAlert('error', 'Password must be at least 6 characters.'); return; }
+
+    const btn = document.querySelector('#tab-forgot .btn-primary');
+    btn.disabled = true; btn.textContent = 'Updating…';
+
+    db.ref('students').orderByChild('email').equalTo(email).once('value', snap => {
+      if (!snap.exists()) {
+        showAlert('error', 'No account found with this email.');
+        btn.disabled = false; btn.textContent = 'Update Password';
+        return;
+      }
+      // Update password for matched student node
+      const updates = {};
+      snap.forEach(child => { updates['students/' + child.key + '/password'] = newPass; });
+
+      db.ref().update(updates)
+        .then(() => {
+          showAlert('success', '✅ Password updated! You can now sign in with your new password.');
+          document.getElementById('forgotEmail').value = '';
+          document.getElementById('forgotNewPassword').value = '';
+          setTimeout(() => showTab('login', null), 2000);
+        })
+        .catch(err => {
+          showAlert('error', 'Error: ' + err.message);
+        })
+        .finally(() => { btn.disabled = false; btn.textContent = 'Update Password'; });
+    });
+  }
+
+  // Allow Enter key
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const loginVisible    = document.getElementById('tab-login').style.display !== 'none';
+    const registerVisible = document.getElementById('tab-register').style.display !== 'none';
+    const forgotVisible   = document.getElementById('tab-forgot').style.display !== 'none';
+    if (loginVisible)    studentLogin();
+    else if (registerVisible) studentRegister();
+    else if (forgotVisible)   forgotPassword();
+  });
+</script>
+</body>
+</html>
